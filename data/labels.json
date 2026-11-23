@@ -1,0 +1,56 @@
+[
+  {
+    "ip": "95.9.52.152",
+    "attack_type": "brute_force",
+    "first_seen": "2026-11-20 15:58:49",
+    "last_seen": "2026-11-20 16:00:01"
+  },
+  {
+    "ip": "219.80.41.245",
+    "attack_type": "brute_force",
+    "first_seen": "2026-11-20 03:23:57",
+    "last_seen": "2026-11-20 03:24:39"
+  },
+  {
+    "ip": "238.4.77.131",
+    "attack_type": "brute_force",
+    "first_seen": "2026-11-20 21:07:26",
+    "last_seen": "2026-11-20 21:08:51"
+  },
+  {
+    "ip": "199.117.181.105",
+    "attack_type": "password_spray",
+    "first_seen": "2026-11-20 03:59:01",
+    "last_seen": "2026-11-20 04:03:31"
+  },
+  {
+    "ip": "118.130.176.103",
+    "attack_type": "password_spray",
+    "first_seen": "2026-11-20 21:01:02",
+    "last_seen": "2026-11-20 21:04:24"
+  },
+  {
+    "ip": "121.38.58.25",
+    "attack_type": "breach_after_failures",
+    "first_seen": "2026-11-20 13:10:02",
+    "last_seen": "2026-11-20 13:10:50"
+  },
+  {
+    "ip": "144.98.126.11",
+    "attack_type": "breach_after_failures",
+    "first_seen": "2026-11-20 02:39:55",
+    "last_seen": "2026-11-20 02:40:18"
+  },
+  {
+    "ip": "19.61.153.170",
+    "attack_type": "anomaly",
+    "first_seen": "2026-11-20 02:15:18",
+    "last_seen": "2026-11-20 02:37:01"
+  },
+  {
+    "ip": "31.196.175.37",
+    "attack_type": "anomaly",
+    "first_seen": "2026-11-20 02:16:34",
+    "last_seen": "2026-11-20 02:26:17"
+  }
+]
