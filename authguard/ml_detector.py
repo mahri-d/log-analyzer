@@ -16,7 +16,7 @@ class MLDetector(Detector):
 
     name = "anomaly"
 
-    def __init__(self, contamination: float = 0.1, min_ips: int = 5) -> None:
+    def __init__(self, contamination: float = 0.3, min_ips: int = 5) -> None:
         self.contamination = contamination
         self.min_ips = min_ips
 
