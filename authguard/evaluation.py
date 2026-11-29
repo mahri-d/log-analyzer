@@ -91,5 +91,6 @@ def export_xml(metrics: dict, alerts: list[Alert], path: str | Path) -> None:
             reason=a.reason,
         )
     ET.indent(root)
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
     ET.ElementTree(root).write(path, encoding="utf-8", xml_declaration=True)
-    
