@@ -1,13 +1,7 @@
-"""Synthetic SSH authentication log generator for AuthGuard.
+"""Synthetic SSH authentication log generator.
 
-It writes two files:
-  data/auth.log     normal logins mixed with injected attacks, one event per line
-  data/labels.json  the ground truth: which IPs are attackers and what they did
-
-Because we plant the attacks ourselves, evaluation.py can later check how many
-of them the detectors found (precision, recall and F1).
-
-Run from the project folder with:  python3 -m authguard.generator
+Writes a log file with normal logins and injected attacks, plus labels.json
+(the ground truth used for evaluation).
 """
 from __future__ import annotations
 
@@ -21,7 +15,7 @@ import numpy as np
 
 from authguard.models import AttackType, Status
 
-# One generated event before it becomes a text line: (time, ip, username, status)
+# (time, ip, username, status)
 LogRecord = tuple[datetime, str, str, Status]
 
 DEFAULT_CONFIG: dict = {
@@ -42,9 +36,9 @@ DEFAULT_CONFIG: dict = {
 }
 
 USER_POOL = [
-    "mahri", "rida", "jane", "patric", "emre", "fatima", "ipek", "khaled",
-    "alina", "julia", "kemal", "leyla", "neepaa", "cadija", "omar", "pinar",
-    "tala", "selin", "tom", "elif", "hadi", "abdo", "yusuf", "zeynep",
+    "alice", "bob", "carol", "dave", "emre", "fatma", "george", "hana",
+    "ivan", "julia", "kemal", "leyla", "mehmet", "nina", "omar", "pinar",
+    "rida", "selin", "tom", "umut", "vera", "will", "yusuf", "zeynep",
 ]
 COMMON_TARGETS = ["root", "admin", "test", "user",
                   "oracle", "ubuntu", "guest", "postgres"]
@@ -65,7 +59,7 @@ class LogGenerator:
         names = USER_POOL[: self.config["num_users"]]
         names += [f"user{i}" for i in range(len(names),
                                             self.config["num_users"])]
-        # each normal user always logs in from the same office IP
+        # each normal user logs in from a fixed office IP
         self.users: dict[str, str] = {
             name: f"192.168.1.{i + 10}" for i, name in enumerate(names)
         }
@@ -73,10 +67,8 @@ class LogGenerator:
         self.labels: list[dict] = []
         self._used_ips: set[str] = set(self.users.values())
 
-    # ---------- normal traffic ----------
-
     def normal_traffic(self) -> Iterator[LogRecord]:
-        """Yield ordinary logins during working hours, with occasional typos."""
+        """Ordinary logins during working hours, with occasional typos."""
         for day in range(self.config["days"]):
             day_start = self.start + timedelta(days=day)
             for name, ip in self.users.items():
@@ -84,14 +76,12 @@ class LogGenerator:
                     hour = float(np.clip(self.rng.normal(13, 2.5), 7, 20))
                     t = day_start + timedelta(hours=hour)
                     if self.rng.random() < self.config["typo_rate"]:
-                        yield (t, ip, name, Status.FAILED)  # mistyped password
+                        yield (t, ip, name, Status.FAILED)
                         t += timedelta(seconds=int(self.rng.integers(3, 20)))
                     yield (t, ip, name, Status.ACCEPTED)
 
-    # ---------- attacks (each one yields the events of a single attacker IP) ----------
-
     def brute_force(self, ip: str) -> Iterator[LogRecord]:
-        """Many fast password guesses against one privileged account."""
+        """Many fast guesses against root or admin."""
         t = self._random_time()
         target = random.choice(["root", "admin"])
         for _ in range(int(self.rng.integers(20, 60))):
@@ -99,7 +89,7 @@ class LogGenerator:
             yield (t, ip, target, Status.FAILED)
 
     def password_spray(self, ip: str) -> Iterator[LogRecord]:
-        """One guess each against many different usernames, slowly."""
+        """One slow guess each against many usernames."""
         t = self._random_time()
         candidates = list(self.users) + COMMON_TARGETS
         for username in random.sample(candidates, k=min(len(candidates), 15)):
@@ -117,11 +107,7 @@ class LogGenerator:
         yield (t, ip, victim, Status.ACCEPTED)
 
     def anomaly(self, ip: str) -> Iterator[LogRecord]:
-        """Stolen passwords: successful logins as several users at night.
-
-        Almost no failures, so the rules do not fire. Only the ML detector
-        can notice it, which is exactly what the hybrid score is meant to show.
-        """
+        """Stolen credentials: night-time logins as several users, no failures."""
         day = int(self.rng.integers(0, self.config["days"]))
         t = self.start + \
             timedelta(days=day, hours=float(self.rng.uniform(1, 4)))
@@ -129,15 +115,13 @@ class LogGenerator:
             t += timedelta(minutes=float(self.rng.uniform(1, 10)))
             yield (t, ip, username, Status.ACCEPTED)
 
-    # ---------- helpers ----------
-
     def _random_time(self) -> datetime:
-        """A random moment in the period, leaving an hour at the end for the attack."""
+        # leave one hour at the end so the attack fits in the period
         total_seconds = int((self.end - self.start).total_seconds()) - 3600
         return self.start + timedelta(seconds=int(self.rng.integers(0, total_seconds)))
 
     def _new_attacker_ip(self) -> str:
-        """A random external IP that no one else has used yet."""
+        """Random external IP that has not been used yet."""
         while True:
             ip = ".".join(str(int(x))
                           for x in self.rng.integers(1, 255, size=4))
@@ -148,7 +132,7 @@ class LogGenerator:
     def _labelled(
         self, ip: str, attack_type: AttackType, records: Iterator[LogRecord]
     ) -> Iterator[LogRecord]:
-        """Pass the attack's events through and record its ground-truth label."""
+        """Pass attack events through and save a ground-truth label for them."""
         first = last = None
         for record in records:
             first = first or record[0]
@@ -163,14 +147,11 @@ class LogGenerator:
 
     @staticmethod
     def format_line(record: LogRecord) -> str:
-        """Turn one record into a log line in the agreed format."""
         t, ip, username, status = record
         return f"{t:%Y-%m-%d %H:%M:%S} sshd {status.value} password for {username} from {ip}"
 
-    # ---------- main entry point ----------
-
     def generate(self) -> tuple[Path, Path]:
-        """Build all traffic, write the log and the labels, return both paths."""
+        """Build all traffic, write the log and labels, return both paths."""
         attack_makers: dict[AttackType, Callable[[str], Iterator[LogRecord]]] = {
             AttackType.BRUTE_FORCE: self.brute_force,
             AttackType.PASSWORD_SPRAY: self.password_spray,
@@ -200,13 +181,10 @@ class LogGenerator:
 
 
 def generate_logs(config: dict | None = None) -> tuple[Path, Path]:
-    """Shared interface: write a log file and labels.json, return their paths."""
+    """Write a log file and labels.json, return their paths."""
     return LogGenerator(config).generate()
 
 
 if __name__ == "__main__":
     log_file, labels_file = generate_logs()
-    line_count = sum(1 for _ in log_file.open(encoding="utf-8"))
-    attack_count = len(json.loads(labels_file.read_text(encoding="utf-8")))
-    print(f"Wrote {line_count} log lines to {log_file}")
-    print(f"Wrote {attack_count} labelled attacks to {labels_file}")
+    print(f"Wrote {log_file} and {labels_file}")
