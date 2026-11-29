@@ -1,4 +1,4 @@
-"""Abstract base class that every AuthGuard detector inherits from."""
+"""Abstract base class for all AuthGuard detectors."""
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
@@ -8,23 +8,17 @@ from authguard.models import Alert, LogEvent
 
 
 class Detector(ABC):
-    """Common interface for all detectors.
-
-    Every detector receives the same list of LogEvent objects and returns a
-    list of Alert objects. Because they all share detect(), the rest of the
-    program can run any detector without knowing how it works inside
-    (polymorphism).
-    """
+    """Every detector takes a list of LogEvent objects and returns a list of Alert objects."""
 
     name: str = "detector"
 
     @abstractmethod
     def detect(self, events: list[LogEvent]) -> list[Alert]:
-        """Analyse the events and return the alerts this detector found."""
+        """Analyse the events and return the alerts found."""
 
     @staticmethod
     def group_by_ip(events: list[LogEvent]) -> dict[str, list[LogEvent]]:
-        """Group events by IP address, each group sorted by time."""
+        """Group events by IP, each group sorted by time."""
         groups: dict[str, list[LogEvent]] = defaultdict(list)
         for event in events:
             groups[event.ip].append(event)
