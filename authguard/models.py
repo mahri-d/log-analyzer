@@ -1,7 +1,4 @@
-"""Shared data model for AuthGuard: LogEvent, Alert and the enums they use.
-
-Both team members import from this file, so its fields do not change
-without telling the other person first.
+"""Data models shared between both of us: LogEvent, Alert, and the enums they use.
 """
 from __future__ import annotations
 
@@ -11,14 +8,14 @@ from enum import Enum
 
 
 class Status(str, Enum):
-    """Result of one login attempt."""
+    """Whether a login attempt failed or succeeded."""
 
     FAILED = "FAILED"
     ACCEPTED = "ACCEPTED"
 
 
 class AttackType(str, Enum):
-    """Kinds of attack the detectors can report."""
+    """The attack types our detectors can flag."""
 
     BRUTE_FORCE = "brute_force"
     PASSWORD_SPRAY = "password_spray"
@@ -27,7 +24,7 @@ class AttackType(str, Enum):
 
 
 class Severity(str, Enum):
-    """How serious an alert is, from least to most."""
+    """Alert severity, from least to most serious."""
 
     LOW = "LOW"
     MEDIUM = "MEDIUM"
@@ -37,10 +34,7 @@ class Severity(str, Enum):
 
 @dataclass(frozen=True)
 class LogEvent:
-    """One parsed line of an authentication log.
-
-    Example line:
-    2026-11-20 03:14:07 sshd FAILED password for admin from 185.220.101.4
+    """One line from the auth log, parsed into an object.
     """
 
     timestamp: datetime
@@ -52,7 +46,7 @@ class LogEvent:
 
 @dataclass
 class Alert:
-    """A suspicious finding about one IP, produced by a detector."""
+    """One alert about a suspicious IP, produced by a detector."""
 
     ip: str
     attack_type: AttackType
